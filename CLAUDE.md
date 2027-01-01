@@ -69,3 +69,14 @@ Mensaje: 1 byte de tipo, 4 de longitud (big-endian) y contenido.
 | `C` | PC → celular | JSON con una orden |
 
 Órdenes: `trazo` (puntos de 0 a 1 y duración en ms), `tecla` y `texto`.
+
+## Probado en un celular real
+
+Samsung A53 (SM-A536E), Android 16, ControlMobile 1.0, 31/12/2026.
+
+- Funciona: envío del APK, permisos en pantalla, ver la pantalla, tocar desde la
+  PC, notificación fija, indicador, batería y captura.
+- Play Protect bloqueó el APK abierto desde Descargas; se instaló con
+  `adb install`, con permiso del dueño y Play Protect activo.
+- Falta probar: escribir texto, girar la pantalla, enviar archivos, desconectar
+  el cable, bloquear durante la sesión y el límite de 2 minutos sin PC.

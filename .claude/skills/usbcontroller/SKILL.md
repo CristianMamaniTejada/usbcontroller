@@ -55,6 +55,7 @@ python compilar_apk.py     # deja apk/controlmobile.apk firmado
 | Aparece sin almacenamiento | Desbloquear y elegir «Transferencia de archivos» |
 | `unauthorized` en adb | Falta aceptar «¿Permitir depuración USB?» |
 | «Bloqueador automático» al instalar | Ajustes > Seguridad y privacidad, en Samsung. Lo decide la persona; recomendar reactivarlo después |
+| Google Play Protect bloquea la instalación | Es esperable: app nueva, fuera de Play Store y con Accesibilidad. En el aviso, «Más detalles» > «Instalar de todas formas». Si no aparece, pedir permiso e instalar con `adb install apk/controlmobile.apk`, sin `-g`, que concedería permisos. No desactivar Play Protect ni disfrazar la app |
 | Accesibilidad en gris | Información de la app > menú ⋮ > «Permitir ajustes restringidos» |
 | La sesión termina al bloquear | Normal: Android reciente corta la captura al bloquear la pantalla |
 | Pantalla negra en una app | La app la protege. No se evita |

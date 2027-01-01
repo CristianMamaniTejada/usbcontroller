@@ -115,6 +115,10 @@ class Ventana:
                         command=self.dibujar).pack(side="left")
         self.copiar = ttk.Button(pie, text="Copiar informe", command=self.copiar_informe)
         self.copiar.pack(side="right")
+        self.control = None
+        self.boton_control = ttk.Button(pie, text="Activar control", command=self.activar_control)
+        self.boton_control.pack(side="right", padx=(0, 8))
+        self.boton_control.state(["disabled"])
 
         cuerpo = ttk.PanedWindow(raiz, orient="vertical")
         cuerpo.pack(fill="both", expand=True, padx=14, pady=(12, 0))
@@ -190,6 +194,7 @@ class Ventana:
             return
         self.dibujado = repr(self.hubs)
         self.mostrar_estado(*diagnostico(self.hubs))
+        self.revisar_boton()
         self.arbol.delete(*self.arbol.get_children())
         for h in self.hubs:
             rama = self.arbol.insert("", "end", text=nombre_hub(self.hubs, h), open=True,
@@ -211,6 +216,27 @@ class Ventana:
                 for f in p.funciones:
                     if f != p.nombre:
                         self.arbol.insert(fila, "end", text=f)
+
+    def revisar_boton(self):
+        """El control se ofrece solo con un celular conectado y sin otra ventana abierta."""
+        hay = any("elular" in p.tipo for h in self.hubs or () for p in h.puertos)
+        self.boton_control.state(["!disabled" if hay and not self.control else "disabled"])
+
+    def activar_control(self):
+        try:
+            from ventana_control import activar_control
+        except ImportError:
+            from tkinter import messagebox
+            messagebox.showerror("Activar control", "Falta Pillow. Ejecuta:\npip install pillow",
+                                 parent=self.raiz)
+            return
+        self.control = activar_control(self.raiz, self.al_cerrar_control)
+        self.revisar_boton()
+
+    def al_cerrar_control(self):
+        self.control = None
+        self.anotar("salida", "Se cerró el control del celular")
+        self.revisar_boton()
 
     def anotar(self, tipo, texto):
         self.historial.config(state="normal")

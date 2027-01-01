@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#F6F7F5</color>
+    <color name="tarjeta">#FFFFFF</color>
+    <color name="texto">#18211C</color>
+    <color name="suave">#55605A</color>
+    <color name="verde">#1B6E3C</color>
+    <color name="rojo">#A32020</color>
+    <color name="sobre_color">#FFFFFF</color>
+    <style name="Tema" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="android:windowLightStatusBar">@bool/claro</item>
+        <item name="android:windowLightNavigationBar">@bool/claro</item>
+    </style>
+    <color name="icono_fondo">#1B6E3C</color>
+    <bool name="claro">true</bool>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">ControlMobile</string>
+    <string name="accesibilidad_resumen">Maneja este celular desde tu PC por cable USB</string>
+    <string name="accesibilidad_descripcion">Permite que la PC conectada por USB toque, deslice, escriba y use los botones Inicio, Atrás y Recientes.\n\nSolo funciona mientras hay una sesión que tú iniciaste en ControlMobile. No lee el contenido de tus apps y no usa internet.\n\nPuedes desactivarlo aquí cuando quieras.</string>
+</resources>

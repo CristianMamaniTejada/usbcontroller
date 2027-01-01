@@ -21,8 +21,29 @@ Necesita Python 3.10 o posterior con Tkinter. No hay que instalar nada más.
 | Falló al identificarse | La PC nota algo, pero la comunicación falla |
 | Ningún celular detectado | Los datos no llegan: cable solo de carga o puerto |
 
-## Archivos
+## Controlar un celular Android
 
-- `usb_puertos.py`: lee los puertos mediante la API de Windows
-- `visor_usb.py`: ventana e informe
-- `test_usb.py`: pruebas (`python -m unittest`)
+Necesita Android 13 o posterior, `pip install pillow` y, la primera vez,
+`python preparar.py` para descargar `adb` de Google.
+
+1. Conecta el celular y pulsa **Activar control**. El programa deja
+   `controlmobile.apk` en Descargas del celular.
+2. En el celular, instala ControlMobile y ábrela.
+3. Aprueba cada permiso. La app explica para qué sirve cada uno.
+4. Toca **Iniciar**. La pantalla aparece en la PC y se maneja con mouse y teclado.
+
+Úsalo solo con un celular tuyo o con permiso de su dueño. Cada permiso se
+aprueba en el celular y el control siempre se ve en su pantalla. Termina al
+tocar **Detener** o desconectar el cable. ControlMobile no usa internet.
+
+Al terminar, puedes desactivar Accesibilidad y la depuración USB en Ajustes.
+
+## Desarrollo
+
+Las reglas, el mapa de archivos y el protocolo están en [CLAUDE.md](CLAUDE.md).
+
+```
+python -m unittest         # pruebas
+python preparar.py --sdk   # SDK de Android para compilar
+python compilar_apk.py     # crea apk/controlmobile.apk
+```

@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+herramientas/
+construido/
+*.p12
+*.jks
+*.clave
+*.idsig

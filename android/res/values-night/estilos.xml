@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#111613</color>
+    <color name="tarjeta">#1C231F</color>
+    <color name="texto">#EEF2EF</color>
+    <color name="suave">#A9B5AE</color>
+    <color name="verde">#7FD3A0</color>
+    <color name="rojo">#FF9C94</color>
+    <color name="sobre_color">#111613</color>
+    <bool name="claro">false</bool>
+</resources>

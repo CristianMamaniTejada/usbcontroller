@@ -2,14 +2,16 @@
 <!-- Sin permiso INTERNET a propósito: la app solo habla con la PC por el cable. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.usbcontroller.controlmobile"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="1.1">
 
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34" />
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Mantiene la pantalla encendida durante la sesión: si se apaga, la sesión termina. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:allowBackup="false"
@@ -31,19 +33,5 @@
             android:name=".SesionService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
-
-        <!-- Exportado porque Android lo exige; solo el sistema puede enlazarlo. -->
-        <service
-            android:name=".ControlAccesibilidad"
-            android:exported="true"
-            android:label="@string/app"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accesibilidad" />
-        </service>
     </application>
 </manifest>

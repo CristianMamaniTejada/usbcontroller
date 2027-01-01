@@ -9,7 +9,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -67,11 +66,10 @@ public final class MainActivity extends Activity {
     private void dibujar() {
         boolean notificaciones = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 == PackageManager.PERMISSION_GRANTED;
-        boolean accesibilidad = ControlAccesibilidad.activado();
         boolean depuracion = Settings.Global.getInt(
                 getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
         boolean enCurso = SesionService.enCurso();
-        String estado = notificaciones + "," + accesibilidad + "," + depuracion + "," + enCurso;
+        String estado = notificaciones + "," + depuracion + "," + enCurso;
         if (estado.equals(dibujado)) {
             return;
         }
@@ -85,9 +83,8 @@ public final class MainActivity extends Activity {
         if (enCurso) {
             LinearLayout tarjeta = tarjeta();
             texto(tarjeta, "Control activo", 20, R.color.rojo, true, 0);
-            texto(tarjeta, "La PC puede ver la pantalla"
-                    + (accesibilidad ? ", tocar y escribir." : ". Sin Accesibilidad no puede tocar.")
-                    + " También termina al desconectar el cable.", 15, R.color.suave, false, 4);
+            texto(tarjeta, "La PC puede ver la pantalla, tocar y escribir. También termina "
+                    + "al apagar la pantalla o desconectar el cable.", 15, R.color.suave, false, 4);
             boton(tarjeta, "Detener", R.color.rojo, v -> startService(
                     new Intent(this, SesionService.class).setAction(SesionService.DETENER)));
         }
@@ -100,23 +97,11 @@ public final class MainActivity extends Activity {
         }
 
         paso = paso("Depuración USB", depuracion,
-                "Conecta el celular con la PC por el cable. Android te pedirá aceptar esa PC.");
+                "Permite que la PC vea la pantalla, toque y escriba por el cable. Android te "
+                        + "pedirá aceptar esa PC. Desactívala cuando no uses el control.");
         if (!depuracion) {
             boton(paso, "Abrir opciones de desarrollador", R.color.verde,
                     v -> abrir(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)));
-        }
-
-        paso = paso("Accesibilidad", accesibilidad,
-                "Permite que la PC toque, deslice, escriba y use Inicio, Atrás y Recientes. "
-                        + "No lee el contenido de tus apps.");
-        if (!accesibilidad) {
-            boton(paso, "Activar en Accesibilidad", R.color.verde,
-                    v -> abrir(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-            texto(paso, "¿Sale en gris? Abre la información de la app, toca el menú ⋮ "
-                    + "y elige «Permitir ajustes restringidos».", 14, R.color.suave, false, 10);
-            boton(paso, "Información de la app", 0, v -> abrir(new Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", getPackageName(), null))));
         }
 
         if (!enCurso) {

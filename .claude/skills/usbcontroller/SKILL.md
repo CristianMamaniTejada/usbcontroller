@@ -11,13 +11,14 @@ sin ellas, esta app sería indistinguible de un programa espía.
 
 ## Agregar una función de control
 
-1. Decide por dónde va. Lo que maneja la pantalla va por la app, con el permiso
-   que la persona ya concedió. Archivos, capturas e información van por `adb`.
+1. Decide por dónde va. Todo lo que toca o escribe va por `Sesion._entrada`, que
+   no hace nada si la sesión del celular terminó. Nunca llames a `input` desde
+   otro lugar. Archivos, capturas e información van por `adb`.
 2. ¿Necesita un permiso nuevo de Android? Agrégalo como un paso visible en
    `MainActivity`, con una frase que diga para qué sirve. Pide el mínimo.
-3. Si es una orden nueva, cambia los dos lados a la vez: `Ordenes.java`
-   (validación y acción) y `control_movil.py`. Si rompe la compatibilidad, sube
-   `PROTOCOLO` en ambos.
+3. Una tecla nueva va en `TECLAS` de `control_movil.py`. Si es un mensaje nuevo
+   para la app, cambia los dos lados a la vez: `SesionService.java` (que lo
+   valida) y `control_movil.py`. Si rompe la compatibilidad, sube `PROTOCOLO`.
 4. Agrega la prueba en `test_control.py` y actualiza la tabla de `CLAUDE.md`.
 
 ## Compilar el APK
@@ -55,7 +56,7 @@ python compilar_apk.py     # deja apk/controlmobile.apk firmado
 | Aparece sin almacenamiento | Desbloquear y elegir «Transferencia de archivos» |
 | `unauthorized` en adb | Falta aceptar «¿Permitir depuración USB?» |
 | «Bloqueador automático» al instalar | Ajustes > Seguridad y privacidad, en Samsung. Lo decide la persona; recomendar reactivarlo después |
-| Google Play Protect bloquea la instalación | Es esperable: app nueva, fuera de Play Store y con Accesibilidad. En el aviso, «Más detalles» > «Instalar de todas formas». Si no aparece, pedir permiso e instalar con `adb install apk/controlmobile.apk`, sin `-g`, que concedería permisos. No desactivar Play Protect ni disfrazar la app |
-| Accesibilidad en gris | Información de la app > menú ⋮ > «Permitir ajustes restringidos» |
-| La sesión termina al bloquear | Normal: Android reciente corta la captura al bloquear la pantalla |
+| Google Play Protect bloquea la instalación | La app es nueva y está fuera de Play Store. Desde la 1.1 no pide Accesibilidad, que era la causa más probable; no volver a agregarla. En el aviso, «Más detalles» > «Instalar de todas formas». Si no aparece, pedir permiso e instalar con `adb install apk/controlmobile.apk`, sin `-g`, que concedería permisos. No desactivar Play Protect ni disfrazar la app |
+| Se ve la pantalla pero no responde a los toques | Xiaomi y otras: Opciones de desarrollador > «Depuración USB (ajustes de seguridad)» |
+| La sesión termina al bloquear | Normal: la app la corta al apagarse la pantalla |
 | Pantalla negra en una app | La app la protege. No se evita |

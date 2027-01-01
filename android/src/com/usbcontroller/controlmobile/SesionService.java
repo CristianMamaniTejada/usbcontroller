@@ -5,8 +5,14 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
@@ -23,6 +29,8 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PersistableBundle;
+import android.os.PowerManager;
 import android.os.Process;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -41,10 +49,14 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Una sesión de control: empieza con el permiso de captura que da la persona y
- * termina al tocar «Detener», al irse la PC o si nadie se conecta en 2 minutos.
+ * termina al tocar «Detener», al irse la PC, al apagarse la pantalla o si nadie se
+ * conecta en 2 minutos.
+ *
+ * La app muestra la pantalla, pero no toca: los toques los hace la PC con la
+ * depuración USB y solo mientras esta conexión siga abierta.
  */
 public final class SesionService extends Service {
-    static final String PROTOCOLO = "1";
+    static final String PROTOCOLO = "2";
     static final String DETENER = "detener";
     static final String PERMISO = "permiso";
 
@@ -52,6 +64,8 @@ public final class SesionService extends Service {
     private static final String CANAL = "sesion";
     private static final int ESPERA_MS = 120_000;
     private static final int MAX_MENSAJE = 64 * 1024;
+    private static final int MAX_TEXTO = 10_000;
+    private static final int PORTAPAPELES_MS = 3_000;
     private static final int LADO_CORTO = 720;
     private static final int CALIDAD = 70;
 
@@ -67,12 +81,17 @@ public final class SesionService extends Service {
     private LocalServerSocket servidor;
     private volatile LocalSocket cliente;
     private DataOutputStream salida;
+    private PowerManager.WakeLock encendida;
+    private volatile boolean textoCopiado;
     private boolean terminando;
 
     // Solo se usan en el hilo de captura.
     private Bitmap cuadro;
     private int ancho;
     private int alto;
+    private int anchoReal;
+    private int altoReal;
+    private boolean presentado;
     private boolean hayNuevo;
     private boolean pedido;
 
@@ -80,9 +99,9 @@ public final class SesionService extends Service {
         return enCurso;
     }
 
-    static DisplayMetrics medidas(Context contexto) {
+    private DisplayMetrics medidas() {
         DisplayMetrics m = new DisplayMetrics();
-        contexto.getSystemService(DisplayManager.class)
+        getSystemService(DisplayManager.class)
                 .getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m);
         return m;
     }
@@ -122,7 +141,8 @@ public final class SesionService extends Service {
             return START_NOT_STICKY;
         }
         enCurso = true;
-        ControlAccesibilidad.actualizarIndicador();
+        registerReceiver(apagado, new IntentFilter(Intent.ACTION_SCREEN_OFF),
+                Context.RECEIVER_NOT_EXPORTED);
         captura.post(this::ajustarPantalla);
         getSystemService(DisplayManager.class).registerDisplayListener(giros, captura);
         principal.postDelayed(caducar, ESPERA_MS);
@@ -132,6 +152,14 @@ public final class SesionService extends Service {
 
     private final Runnable caducar = () -> {
         if (cliente == null) {
+            terminar();
+        }
+    };
+
+    /** Así la PC nunca llega a tocar la pantalla de bloqueo. */
+    private final BroadcastReceiver apagado = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context contexto, Intent intent) {
             terminar();
         }
     };
@@ -156,7 +184,14 @@ public final class SesionService extends Service {
         if (!enCurso) {
             return;
         }
-        DisplayMetrics m = medidas(this);
+        DisplayMetrics m = medidas();
+        if (m.widthPixels != anchoReal || m.heightPixels != altoReal) {
+            anchoReal = m.widthPixels;
+            altoReal = m.heightPixels;
+            if (presentado) {
+                presentar();
+            }
+        }
         float escala = Math.min(1f, LADO_CORTO / (float) Math.min(m.widthPixels, m.heightPixels));
         int nuevoAncho = Math.round(m.widthPixels * escala) & ~1;
         int nuevoAlto = Math.round(m.heightPixels * escala) & ~1;
@@ -195,9 +230,9 @@ public final class SesionService extends Service {
                 return;
             }
             Image.Plane plano = imagen.getPlanes()[0];
-            int anchoReal = plano.getRowStride() / plano.getPixelStride();
-            if (cuadro == null || cuadro.getWidth() != anchoReal || cuadro.getHeight() != alto) {
-                cuadro = Bitmap.createBitmap(anchoReal, alto, Bitmap.Config.ARGB_8888);
+            int anchoFila = plano.getRowStride() / plano.getPixelStride();
+            if (cuadro == null || cuadro.getWidth() != anchoFila || cuadro.getHeight() != alto) {
+                cuadro = Bitmap.createBitmap(anchoFila, alto, Bitmap.Config.ARGB_8888);
             }
             cuadro.copyPixelsFromBuffer(plano.getBuffer());
             hayNuevo = true;
@@ -219,6 +254,23 @@ public final class SesionService extends Service {
         enviar('F', jpeg.toByteArray());
     }
 
+    /** Le dice a la PC qué celular es y cuánto mide la pantalla. Se repite si cambia. */
+    private void presentar() {
+        presentado = true;
+        try {
+            enviar('I', new JSONObject()
+                    .put("protocolo", PROTOCOLO)
+                    .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName)
+                    .put("modelo", Build.MANUFACTURER + " " + Build.MODEL)
+                    .put("android", Build.VERSION.RELEASE)
+                    .put("ancho", anchoReal)
+                    .put("alto", altoReal)
+                    .toString().getBytes(StandardCharsets.UTF_8));
+        } catch (JSONException | PackageManager.NameNotFoundException e) {
+            terminar();
+        }
+    }
+
     /** Espera a la PC y procesa sus mensajes hasta que se desconecte. */
     private void atender() {
         try {
@@ -228,12 +280,8 @@ public final class SesionService extends Service {
                 salida = new DataOutputStream(s.getOutputStream());
             }
             avisar("PC conectada. Toca Detener para terminar.");
-            enviarJson('I', new JSONObject()
-                    .put("protocolo", PROTOCOLO)
-                    .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName)
-                    .put("modelo", Build.MANUFACTURER + " " + Build.MODEL)
-                    .put("android", Build.VERSION.RELEASE)
-                    .put("accesibilidad", ControlAccesibilidad.activado()));
+            principal.post(this::mantenerEncendida);
+            captura.post(this::presentar);
             DataInputStream entrada = new DataInputStream(s.getInputStream());
             while (true) {
                 int tipo = entrada.readUnsignedByte();
@@ -248,11 +296,9 @@ public final class SesionService extends Service {
                         pedido = true;
                         enviarImagen();
                     });
-                } else if (tipo == 'C') {
-                    String aviso = Ordenes.ejecutar(contenido);
-                    if (aviso != null) {
-                        enviarJson('E', new JSONObject().put("aviso", aviso));
-                    }
+                } else if (tipo == 'T') {
+                    copiar(new String(contenido, StandardCharsets.UTF_8));
+                    enviar('T', new byte[0]);
                 } else {
                     throw new IOException("Tipo desconocido");
                 }
@@ -275,8 +321,39 @@ public final class SesionService extends Service {
         }
     }
 
-    private void enviarJson(char tipo, JSONObject datos) {
-        enviar(tipo, datos.toString().getBytes(StandardCharsets.UTF_8));
+    /**
+     * Deja un texto de la PC listo para pegar y lo borra a los pocos segundos. Hace
+     * falta para ñ, tildes y emojis, que la depuración USB no puede teclear.
+     */
+    private void copiar(String texto) throws IOException {
+        if (texto.length() > MAX_TEXTO) {
+            throw new IOException("Texto demasiado largo");
+        }
+        ClipData datos = ClipData.newPlainText("ControlMobile", texto);
+        PersistableBundle extras = new PersistableBundle();
+        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+        datos.getDescription().setExtras(extras);
+        principal.removeCallbacks(borrarCopia);
+        textoCopiado = true;
+        getSystemService(ClipboardManager.class).setPrimaryClip(datos);
+        principal.postDelayed(borrarCopia, PORTAPAPELES_MS);
+    }
+
+    private final Runnable borrarCopia = () -> {
+        if (textoCopiado) {
+            textoCopiado = false;
+            getSystemService(ClipboardManager.class).clearPrimaryClip();
+        }
+    };
+
+    /** Solo con la PC conectada. Es obsoleto, pero un servicio no tiene otra forma. */
+    @SuppressWarnings("deprecation")
+    private void mantenerEncendida() {
+        if (!terminando) {
+            encendida = getSystemService(PowerManager.class).newWakeLock(
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "ControlMobile:sesion");
+            encendida.acquire();
+        }
     }
 
     private void enviar(char tipo, byte[] contenido) {
@@ -304,10 +381,17 @@ public final class SesionService extends Service {
             return;
         }
         terminando = true;
-        enCurso = false;
-        principal.removeCallbacks(caducar);
-        ControlAccesibilidad.actualizarIndicador();
         cerrarConexion();
+        principal.removeCallbacks(caducar);
+        principal.removeCallbacks(borrarCopia);
+        borrarCopia.run();
+        if (encendida != null) {
+            encendida.release();
+        }
+        if (enCurso) {
+            unregisterReceiver(apagado);
+        }
+        enCurso = false;
         getSystemService(DisplayManager.class).unregisterDisplayListener(giros);
         if (proyeccion != null) {
             proyeccion.stop();

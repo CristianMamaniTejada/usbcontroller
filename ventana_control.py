@@ -1,7 +1,6 @@
 """Ventana que guía la autorización y maneja el celular con mouse y teclado."""
 
 import io
-import json
 import queue
 import threading
 import time
@@ -70,6 +69,7 @@ class VentanaControl:
         self.sesion, self.serie = None, None
         self.imagen, self.foto, self.caja = None, None, (0, 0, 1, 1)
         self.trazo, self.escrito, self.envio_texto = [], "", None
+        self.giro, self.envio_giro = 0, None
 
         self.v = v = tk.Toplevel(raiz)
         v.title("Control del celular")
@@ -156,7 +156,8 @@ class VentanaControl:
                         cm.abrir_app(serie)
                         abierta = True
                     try:
-                        sesion = cm.Sesion(serie)
+                        sesion = cm.Sesion(
+                            serie, avisar=lambda texto: self.cola.put(("aviso", texto)))
                     except OSError:
                         pass  # todavía no tocaron Iniciar
                     else:
@@ -175,8 +176,6 @@ class VentanaControl:
                     imagen = Image.open(io.BytesIO(contenido))
                     imagen.load()
                     self.cola.put(("imagen", imagen))
-                elif tipo == b"E":
-                    self.cola.put(("aviso", str(json.loads(contenido).get("aviso", ""))[:200]))
         except (OSError, ValueError, cm.ErrorControl):
             pass
         sesion.cerrar()
@@ -215,11 +214,7 @@ class VentanaControl:
         self.franja.config(text=f"Controlando {modelo}", bg=VERDE)
         self.activar(True)
         self.lienzo.focus_set()
-        if sesion.info.get("accesibilidad"):
-            self.en_hilo("", self._texto_bateria)
-        else:
-            self.estado.config(text="Solo ves la pantalla. Para tocar, activa Accesibilidad "
-                                    "en ControlMobile.")
+        self.en_hilo("", self._texto_bateria)
 
     def _texto_bateria(self):
         nivel = cm.bateria(self.serie)
@@ -236,7 +231,7 @@ class VentanaControl:
     def _al_fin(self):
         self.sesion, self.imagen = None, None
         self.ayuda = ("El control terminó",
-                      "Se detuvo en el celular, se bloqueó la pantalla o se desconectó el cable.\n\n"
+                      "Se detuvo en el celular, se apagó la pantalla o se desconectó el cable.\n\n"
                       "Para seguir, cierra esta ventana y pulsa Activar control otra vez.")
         self.franja.config(text=self.ayuda[0], bg=GRIS)
         self.activar(False)
@@ -293,8 +288,24 @@ class VentanaControl:
     def rueda(self, e):
         x, y = self.punto(e)
         if self.imagen is not None and 0 <= x <= 1 and 0 <= y <= 1:
-            y = min(0.75, max(0.25, y))
-            self.mandar("trazo", [(x, y), (x, y + (0.2 if e.delta > 0 else -0.2))], 180)
+            self.giro += e.delta / 120
+            self.donde_giro = x, y
+            if self.envio_giro is None:
+                self.envio_giro = self.v.after(40, self.girar)
+
+    def girar(self):
+        """Junta los giros de la rueda mientras el celular termina el anterior."""
+        self.envio_giro = None
+        if self.sesion is None:
+            self.giro = 0
+        elif self.sesion.ocupada:
+            self.envio_giro = self.v.after(40, self.girar)
+        elif self.giro:
+            d = min(0.5, max(-0.5, 0.2 * self.giro))
+            self.giro = 0
+            x, y = self.donde_giro
+            y = min(0.85 - max(d, 0), max(0.15 - min(d, 0), y))
+            self.mandar("trazo", [(x, y), (x, y + d)], 180)
 
     def teclear(self, e):
         if e.keysym in TECLAS:

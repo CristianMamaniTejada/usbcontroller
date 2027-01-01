@@ -38,9 +38,13 @@ Funciona con cualquier conexión a internet. También puedes usar el
 
 Úsalo solo con un celular tuyo o con permiso de su dueño. Cada permiso se
 aprueba en el celular y el control siempre se ve en su pantalla. Termina al
-tocar **Detener** o desconectar el cable. ControlMobile no usa internet.
+tocar **Detener**, apagar la pantalla o desconectar el cable. ControlMobile no
+usa internet.
 
-Al terminar, puedes desactivar Accesibilidad y la depuración USB en Ajustes.
+Las letras con tilde, la ñ y los emojis se pegan con el portapapeles del celular,
+así que reemplazan lo que tenías copiado. Se borran a los 3 segundos.
+
+Al terminar, puedes desactivar la depuración USB en Ajustes.
 
 ## Desarrollo
 

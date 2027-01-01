@@ -103,6 +103,21 @@ class Pasos(unittest.TestCase):
                 self.assertEqual(paso_siguiente(*datos)[0], clave)
 
 
+class Descarga(unittest.TestCase):
+    def test_el_qr_descarga_el_apk(self):
+        from ventana_qr import ENLACE, IMAGEN
+        self.assertTrue(ENLACE.startswith("https://"))
+        self.assertTrue(ENLACE.endswith(f"/raw/main/apk/{cm.APK.name}"))
+        try:
+            import cv2
+        except ImportError:
+            self.skipTest("Sin OpenCV no se puede leer el QR")
+        import numpy
+        datos = numpy.frombuffer(IMAGEN.read_bytes(), numpy.uint8)
+        imagen = cv2.imdecode(datos, cv2.IMREAD_GRAYSCALE)
+        self.assertEqual(cv2.QRCodeDetector().detectAndDecode(imagen)[0], ENLACE)
+
+
 class Autorizacion(unittest.TestCase):
     """Vigila las reglas de CLAUDE.md que se pueden comprobar en el código."""
 

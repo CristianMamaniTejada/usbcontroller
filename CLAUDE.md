@@ -23,6 +23,9 @@ tiene el celular en la mano**.
 8. No se guardan ni registran texto escrito, imágenes ni números de serie.
 9. Antes de la primera conexión, la PC pregunta y recuerda que el celular debe
    ser propio o contar con permiso de su dueño.
+10. El APK se comparte con un QR o enlace que cada persona decide abrir; el QR
+    lleva escrito qué hace la app y la app lo explica antes de pedir permisos.
+    Nunca se envía a celulares que no lo pidieron.
 
 Si un pedido choca con una regla, explicar el choque y proponer la variante
 autorizada. Cambiar una regla requiere que el usuario lo pida expresamente.
@@ -47,6 +50,7 @@ autorizada. Cambiar una regla requiere que el usuario lo pida expresamente.
 | `usb_puertos.py` | Lectura de puertos USB con la API de Windows |
 | `control_movil.py` | adb, envío del APK y protocolo, sin interfaz |
 | `ventana_control.py` | Pantalla del celular, mouse, teclado y botones |
+| `ventana_qr.py`, `crear_qr.py` | QR que descarga el APK desde GitHub; crear la imagen |
 | `android/` | Código de ControlMobile |
 | `apk/controlmobile.apk` | APK firmado que envía el programa |
 | `preparar.py` | Descarga y verifica el SDK de Android |

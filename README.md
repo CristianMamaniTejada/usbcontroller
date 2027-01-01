@@ -26,6 +26,10 @@ Necesita Python 3.10 o posterior con Tkinter. No hay que instalar nada más.
 Necesita Android 13 o posterior, `pip install pillow` y, la primera vez,
 `python preparar.py` para descargar `adb` de Google.
 
+Para instalar la app en otro celular, pulsa **QR de descarga** y escanéalo.
+Funciona con cualquier conexión a internet. También puedes usar el
+[enlace directo](https://github.com/CristianMamaniTejada/usbcontroller/raw/main/apk/controlmobile.apk).
+
 1. Conecta el celular y pulsa **Activar control**. El programa deja
    `controlmobile.apk` en Descargas del celular.
 2. En el celular, instala ControlMobile y ábrela.

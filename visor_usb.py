@@ -119,6 +119,9 @@ class Ventana:
         self.boton_control = ttk.Button(pie, text="Activar control", command=self.activar_control)
         self.boton_control.pack(side="right", padx=(0, 8))
         self.boton_control.state(["disabled"])
+        self.qr = None
+        ttk.Button(pie, text="QR de descarga", command=self.mostrar_qr).pack(
+            side="right", padx=(0, 8))
 
         cuerpo = ttk.PanedWindow(raiz, orient="vertical")
         cuerpo.pack(fill="both", expand=True, padx=14, pady=(12, 0))
@@ -232,6 +235,13 @@ class Ventana:
             return
         self.control = activar_control(self.raiz, self.al_cerrar_control)
         self.revisar_boton()
+
+    def mostrar_qr(self):
+        from ventana_qr import VentanaQR
+        if self.qr and self.qr.v.winfo_exists():
+            self.qr.v.lift()
+        else:
+            self.qr = VentanaQR(self.raiz)
 
     def al_cerrar_control(self):
         self.control = None

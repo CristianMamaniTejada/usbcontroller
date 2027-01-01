@@ -43,7 +43,7 @@ python compilar_apk.py     # deja apk/controlmobile.apk firmado
 
 ## Revisar antes de subir
 
-- Recorre las 9 reglas de autorización contra el cambio.
+- Recorre todas las reglas de autorización contra el cambio.
 - El manifiesto no tiene `INTERNET` ni componentes exportados de más.
 - `git status` no muestra claves, `herramientas/` ni datos personales.
 

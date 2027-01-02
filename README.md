@@ -1,18 +1,24 @@
-# Visor USB
+# Visor USB y ControlMobile: controla un celular Android desde la PC por cable
 
-Programa para Windows que muestra en vivo qué hay conectado en cada puerto USB
-y ayuda a saber por qué un celular no aparece.
+Este proyecto reúne dos herramientas para Windows. **Visor USB** muestra en vivo qué hay conectado en cada puerto y ayuda a saber por qué un celular no aparece. **ControlMobile** es la app Android que permite ver la pantalla del celular en la PC y manejarla con el mouse y el teclado.
 
-A diferencia del Explorador de archivos, también muestra los dispositivos que
-fallan al identificarse y los puertos donde algo se conecta y se corta.
-Solo lee información: no cambia nada en los dispositivos.
+El Explorador de archivos solo muestra lo que se conectó bien. Visor USB también enseña los dispositivos que fallan al identificarse y los puertos donde algo se conecta y se corta. Solo lee información, sin cambiar nada en los dispositivos.
 
-## Uso
+## Diagnosticar un puerto USB
 
-Necesita Python 3.10 o posterior con Tkinter. No hay que instalar nada más.
+Necesitas Windows y Python 3.10 o posterior con Tkinter.
 
-- Doble clic en `Abrir Visor USB.bat`, o `python visor_usb.py`
-- Informe en texto: `python visor_usb.py --texto`
+```bash
+git clone https://github.com/CristianMamaniTejada/usbcontroller.git
+cd usbcontroller
+python visor_usb.py
+```
+
+También puedes hacer doble clic en `Abrir Visor USB.bat`. Para obtener un informe en texto:
+
+```bash
+python visor_usb.py --texto
+```
 
 | Aviso | Qué significa |
 | --- | --- |
@@ -23,35 +29,66 @@ Necesita Python 3.10 o posterior con Tkinter. No hay que instalar nada más.
 
 ## Controlar un celular Android
 
-Necesita Android 13 o posterior, `pip install pillow` y, la primera vez,
-`python preparar.py` para descargar `adb` de Google.
+Necesitas Android 13 o posterior. Prepara la PC la primera vez:
 
-Para instalar la app en otro celular, pulsa **QR de descarga** y escanéalo.
-Funciona con cualquier conexión a internet. También puedes usar el
-[enlace directo](https://github.com/CristianMamaniTejada/usbcontroller/raw/main/apk/controlmobile.apk).
+```bash
+pip install pillow
+python preparar.py
+```
 
-1. Conecta el celular y pulsa **Activar control**. El programa deja
-   `controlmobile.apk` en Descargas del celular.
-2. En el celular, instala ControlMobile y ábrela.
-3. Aprueba cada permiso. La app explica para qué sirve cada uno.
-4. Toca **Iniciar**. La pantalla aparece en la PC y se maneja con mouse y teclado.
+`preparar.py` descarga `adb` desde Google, después de pedirte que aceptes su licencia, y comprueba el archivo.
 
-Úsalo solo con un celular tuyo o con permiso de su dueño. Cada permiso se
-aprueba en el celular y el control siempre se ve en su pantalla. Termina al
-tocar **Detener**, apagar la pantalla o desconectar el cable. ControlMobile no
-usa internet.
+1. Activa la depuración USB en el celular, conéctalo y pulsa **Activar control** en Visor USB. El programa deja `controlmobile.apk` en Descargas del celular.
+2. Instala ControlMobile y ábrela.
+3. Aprueba cada permiso. La app explica para qué sirve.
+4. Toca **Iniciar**. La pantalla aparece en la PC.
 
-Las letras con tilde, la ñ y los emojis se pegan con el portapapeles del celular,
-así que reemplazan lo que tenías copiado. Se borran a los 3 segundos.
+Otra forma de instalar la app es escanear este QR o usar el [enlace directo al APK](https://github.com/CristianMamaniTejada/usbcontroller/raw/main/apk/controlmobile.apk).
 
-Al terminar, puedes desactivar la depuración USB en Ajustes.
+![QR para descargar ControlMobile para Android](apk/qr.png)
+
+### El control siempre es visible y autorizado
+
+Úsalo solo con un celular tuyo o con permiso de su dueño. Cada sesión empieza con un toque en el teléfono y una notificación fija la muestra mientras dura. Termina al tocar **Detener**, apagar la pantalla o desconectar el cable.
+
+ControlMobile no pide permiso de internet: la pantalla viaja por el cable. Al terminar puedes desactivar la depuración USB en Ajustes.
+
+## Tecnologías
+
+- Python y Tkinter, con la API de Windows para leer los puertos.
+- Pillow para mostrar la pantalla del celular.
+- Java para la app Android, sin Gradle ni AndroidX.
+- `adb` para la comunicación por cable.
+
+## Estructura
+
+```
+visor_usb.py         ventana principal
+usb_puertos.py       lectura de los puertos
+control_movil.py     adb y protocolo de control
+ventana_control.py   pantalla del celular, mouse y teclado
+android/             código de ControlMobile
+apk/                 APK firmado y QR de descarga
+preparar.py          descarga las herramientas de Android
+compilar_apk.py      compila, firma y verifica el APK
+```
 
 ## Desarrollo
 
-Las reglas, el mapa de archivos y el protocolo están en [CLAUDE.md](CLAUDE.md).
+```bash
+python -m unittest          # pruebas, sin celular
+python preparar.py --sdk    # herramientas para compilar
+python compilar_apk.py      # crea apk/controlmobile.apk
+```
 
-```
-python -m unittest         # pruebas
-python preparar.py --sdk   # SDK de Android para compilar
-python compilar_apk.py     # crea apk/controlmobile.apk
-```
+Las reglas del proyecto y el protocolo están en [CLAUDE.md](CLAUDE.md).
+
+## Limitaciones
+
+- Las pantallas protegidas, como las de los bancos, se ven en negro.
+- Las tildes, la ñ y los emojis pasan por el portapapeles del celular y reemplazan lo que tenías copiado. Se borran a los 3 segundos.
+- Play Protect puede bloquear la instalación del APK. Ocurrió en la prueba con un Samsung A53.
+
+## Estado
+
+ControlMobile está en la versión 1.1. La 1.0 se probó en un Samsung A53 con Android 16: se pudo ver la pantalla y tocarla desde la PC. La 1.1 cambió la forma de enviar los toques y hasta ahora solo pasó por un celular simulado, así que le falta la prueba en un equipo real.
